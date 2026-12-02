@@ -29,6 +29,7 @@ import {
   invoicedKeys,
   listInvoicesForUser,
   listRegistrationsForUser,
+  prepareInvoiceSubmission,
   submitInvoice,
   toDate,
 } from "@/lib/db";
@@ -69,6 +70,11 @@ interface Billable {
   invoiced: boolean;
 }
 
+interface EmailedInvoice {
+  submission: NonNullable<Awaited<ReturnType<typeof prepareInvoiceSubmission>>>;
+  sentTo: string[];
+}
+
 export default function InvoicesPage() {
   const { user, loading } = useAuth();
   const { toast } = useToast();
@@ -81,6 +87,10 @@ export default function InvoicesPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const [fetching, setFetching] = useState(true);
   const [sending, setSending] = useState(false);
+  const [unsavedInvoice, setUnsavedInvoice] = useState<EmailedInvoice | null>(null);
+  const pendingSave = user && unsavedInvoice?.submission.args.userId === user.uid
+    ? unsavedInvoice
+    : null;
 
   const refresh = useCallback(async () => {
     if (!user) {
@@ -172,9 +182,9 @@ export default function InvoicesPage() {
   const total =
     Math.round(chosen.reduce((sum, b) => sum + b.item.amount, 0) * 100) / 100;
   const missing = missingProfileFields(profile);
-  const existingForMonth = invoices.filter(
-    (inv) => inv.month === month && inv.status !== "superseded",
-  );
+  const monthInvoices = invoices.filter((inv) => inv.month === month);
+  const monthPaid = monthInvoices.some((inv) => inv.status === "paid");
+  const monthSubmitted = monthInvoices.some((inv) => inv.status === "submitted");
 
   function draft(): InvoiceDraft {
     return {
@@ -189,8 +199,30 @@ export default function InvoicesPage() {
     };
   }
 
+  async function saveEmailedInvoice(invoice: EmailedInvoice, retry = false) {
+    try {
+      await submitInvoice(invoice.submission, retry);
+      setUnsavedInvoice(null);
+      toast("success", `${t("invoice_sent")} ${invoice.sentTo.join(", ")}`);
+      await refresh();
+    } catch (err) {
+      console.error(err);
+      toast("error", t("invoice_save_failed"));
+    }
+  }
+
   async function handleSend() {
-    if (!user || chosen.length === 0) return;
+    if (!user || sending) return;
+    if (pendingSave) {
+      setSending(true);
+      try {
+        await saveEmailedInvoice(pendingSave, true);
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+    if (chosen.length === 0 || monthPaid) return;
     if (missing.length > 0) {
       toast("error", t("profile_required_toast"));
       return;
@@ -198,6 +230,21 @@ export default function InvoicesPage() {
     setSending(true);
     try {
       const d = draft();
+      const submission = await prepareInvoiceSubmission({
+        userId: user.uid,
+        userName: d.userName,
+        userEmail: user.email ?? "",
+        month,
+        items: d.items,
+        bankName: d.bankName,
+        bankAccount: d.bankAccount,
+        bankAccountName: d.bankAccountName,
+      });
+      if (!submission) {
+        toast("error", t("invoice_month_paid"));
+        await refresh();
+        return;
+      }
       const pdfBase64 = await buildInvoicePdfBase64(d);
       const sentTo = await sendInvoiceEmail({
         userName: d.userName,
@@ -211,19 +258,9 @@ export default function InvoicesPage() {
         pdfBase64,
         fileName: invoiceFileName(d),
       });
-      // Only record it once the mail actually went out.
-      await submitInvoice({
-        userId: user.uid,
-        userName: d.userName,
-        userEmail: user.email ?? "",
-        month,
-        items: d.items,
-        bankName: d.bankName,
-        bankAccount: d.bankAccount,
-        bankAccountName: d.bankAccountName,
-      });
-      toast("success", `${t("invoice_sent")} ${sentTo.join(", ")}`);
-      await refresh();
+      const emailedInvoice = { submission, sentTo };
+      setUnsavedInvoice(emailedInvoice);
+      await saveEmailedInvoice(emailedInvoice);
     } catch (err) {
       const msg = err instanceof Error ? err.message : t("invoice_send_failed");
       toast("error", msg);
@@ -325,9 +362,15 @@ export default function InvoicesPage() {
                 ))}
               </div>
 
-              {existingForMonth.length > 0 && (
+              {(monthPaid || monthSubmitted) && (
                 <p className="rounded-xl border border-[hsl(var(--warning))]/40 bg-[hsl(var(--warning))]/5 px-3 py-2 text-xs">
-                  {t("invoice_month_exists")}
+                  {t(monthPaid ? "invoice_month_paid" : "invoice_month_exists")}
+                </p>
+              )}
+
+              {pendingSave && !sending && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {formatMonth(pendingSave.submission.args.month, lang)} · {t("invoice_save_failed")}
                 </p>
               )}
 
@@ -418,7 +461,9 @@ export default function InvoicesPage() {
                   </Button>
                   <Button
                     type="button"
-                    disabled={sending || chosen.length === 0 || missing.length > 0}
+                    disabled={sending || (!pendingSave && (
+                      chosen.length === 0 || missing.length > 0 || monthPaid
+                    ))}
                     onClick={handleSend}
                     className="gap-2"
                   >
@@ -427,7 +472,7 @@ export default function InvoicesPage() {
                     ) : (
                       <Send className="h-4 w-4" />
                     )}
-                    {t("send_invoice")}
+                    {t(pendingSave ? "invoice_retry_save" : "send_invoice")}
                   </Button>
                 </div>
               </div>

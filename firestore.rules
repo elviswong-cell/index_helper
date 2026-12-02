@@ -33,11 +33,32 @@ service cloud.firestore {
 
     // Invoices: freelancers submit and read their own; admins manage all
     match /invoices/{invoiceId} {
+      function hasNewReplacement(replacementId) {
+        let path = /databases/$(database)/documents/invoices/$(replacementId);
+        let replacement = getAfter(path).data;
+        return !exists(path) &&
+          replacement.userId == resource.data.userId &&
+          replacement.month == resource.data.month &&
+          replacement.status == "submitted" &&
+          replacement.submittedAt == request.time;
+      }
+
       allow read: if request.auth != null &&
         (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if request.auth != null &&
-        request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAdmin();
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == "submitted" &&
+        request.resource.data.submittedAt == request.time;
+      allow update: if isAdmin() || (request.auth != null &&
+        resource.data.userId == request.auth.uid &&
+        resource.data.status == "submitted" &&
+        request.resource.data.status == "superseded" &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(["status", "replacementInvoiceId"]) &&
+        request.resource.data.replacementInvoiceId is string &&
+        request.resource.data.replacementInvoiceId.matches("^[a-zA-Z0-9]{20}$") &&
+        hasNewReplacement(request.resource.data.replacementInvoiceId));
+      allow delete: if isAdmin();
     }
   }
 }

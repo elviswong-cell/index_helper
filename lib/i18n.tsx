@@ -186,8 +186,12 @@ export const dict: Dict = {
   billing_month: { en: "Billing month", zh: "帳單月份" },
   already_invoiced: { en: "Already invoiced", zh: "已開立" },
   invoice_month_exists: {
-    en: "You've already sent an invoice for this month. Sending another replaces it — the latest one is the one that counts.",
-    zh: "你已為此月份遞交過 Invoice。再次遞交會取代舊的，我們以最新一張為準。",
+    en: "Sending a new invoice replaces the earlier unpaid invoice for this month. Select all lessons you want to claim.",
+    zh: "新 Invoice 會取代本月較早遞交但未付款嘅 Invoice。請選齊所有要申報嘅課堂。",
+  },
+  invoice_month_paid: {
+    en: "This month's invoice has been paid. Contact accounts if you need to correct it.",
+    zh: "本月嘅 Invoice 已付款。如需更正，請聯絡會計。",
   },
   total_label: { en: "Total", zh: "合計" },
   preview_pdf: { en: "Download preview", zh: "下載預覽" },
@@ -198,6 +202,11 @@ export const dict: Dict = {
   },
   invoice_sent: { en: "Invoice sent to", zh: "Invoice 已寄至" },
   invoice_send_failed: { en: "Failed to send invoice", zh: "發送 Invoice 失敗" },
+  invoice_save_failed: {
+    en: "The email was sent. Try saving the invoice record again.",
+    zh: "Email 已寄出，請重試儲存 Invoice 紀錄。",
+  },
+  invoice_retry_save: { en: "Retry saving record", zh: "重試儲存紀錄" },
   invoice_needs_bank: {
     en: "Your bank details are needed on the invoice. Still required:",
     zh: "Invoice 需要你的銀行資料。尚欠：",

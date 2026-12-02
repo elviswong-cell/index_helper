@@ -12,6 +12,7 @@ import {
   orderBy,
   serverTimestamp,
   setDoc,
+  writeBatch,
   Timestamp,
   type QueryConstraint,
 } from "firebase/firestore";
@@ -442,12 +443,7 @@ export async function listAllRegistrations(): Promise<Registration[]> {
 
 // ---------- Invoices ----------
 
-/**
- * Records an invoice the freelancer just sent. House rule is one invoice per
- * person per month, so any earlier invoice for the same month is marked
- * superseded rather than deleted — the paper trail stays intact.
- */
-export async function submitInvoice(args: {
+interface InvoiceSubmission {
   userId: string;
   userName: string;
   userEmail: string;
@@ -456,29 +452,53 @@ export async function submitInvoice(args: {
   bankName: string;
   bankAccount: string;
   bankAccountName: string;
-}): Promise<string> {
+}
+
+export async function prepareInvoiceSubmission(args: InvoiceSubmission) {
   if (!db) throw new Error("Firestore not initialized");
   if (args.items.length === 0) throw new Error("請至少選擇一堂已完成的課堂");
 
   const previous = (await listInvoicesForUser(args.userId)).filter(
     (inv) => inv.month === args.month && inv.status !== "superseded",
   );
+  if (previous.some((inv) => inv.status === "paid")) return null;
 
+  return {
+    args,
+    invoiceId: doc(collection(db, "invoices")).id,
+    previousIds: previous.map((inv) => inv.id),
+  };
+}
+
+/** Save an emailed invoice and supersede earlier unpaid invoices together. */
+export async function submitInvoice(
+  submission: NonNullable<Awaited<ReturnType<typeof prepareInvoiceSubmission>>>,
+  retry = false,
+): Promise<void> {
+  if (!db) throw new Error("Firestore not initialized");
+  const { args, invoiceId, previousIds } = submission;
+  if (retry) {
+    const invoices = await listInvoicesForUser(args.userId);
+    if (invoices.some((inv) => inv.id === invoiceId)) return;
+  }
   const total =
     Math.round(args.items.reduce((sum, i) => sum + i.amount, 0) * 100) / 100;
 
-  const ref = await addDoc(collection(db, "invoices"), {
+  const batch = writeBatch(db);
+  batch.set(doc(db, "invoices", invoiceId), {
     ...args,
     total,
     status: "submitted" as InvoiceStatus,
     submittedAt: serverTimestamp(),
   });
 
-  for (const inv of previous) {
-    await updateDoc(doc(db, "invoices", inv.id), { status: "superseded" });
+  for (const id of previousIds) {
+    batch.update(doc(db, "invoices", id), {
+      status: "superseded",
+      replacementInvoiceId: invoiceId,
+    });
   }
-
-  return ref.id;
+  await batch.commit();
 }
 
 export async function listInvoicesForUser(userId: string): Promise<Invoice[]> {

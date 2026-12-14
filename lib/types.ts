@@ -157,8 +157,7 @@ export function isProfileComplete(
 /**
  * submitted = freelancer sent it, awaiting admin
  * paid      = admin confirmed payment
- * superseded = replaced by a later invoice for the same month (house rule:
- *              one invoice per person per month, the latest one wins)
+ * superseded = an unpaid invoice replaced by a later one for the same month
  */
 export type InvoiceStatus = "submitted" | "paid" | "superseded";
 

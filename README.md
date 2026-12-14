@@ -271,7 +271,7 @@ npm run build       # 正式建置
 2. 選擇帳單月份 → 勾選該月已完成的堂數（預設全選）
 3. 「發送 Invoice」會在瀏覽器產生 PDF，寄至 `avery@indexacademy.io` 與
    `joe@indexgame.hk`，同時在 Firestore 留底
-4. 每人每月一張：再次遞交同月 Invoice，舊的會標記為 `superseded`（以最新一張為準）
+4. 每人每月只保留一張待付款 Invoice。再次遞交同月 Invoice 時，舊的待付款 Invoice 會標記為 `superseded`。已出糧的課堂不可再次申報，其餘課堂仍可補交。
 5. 可隨時查看狀態：已收到 Invoice → 已出糧
 
 ### 管理員

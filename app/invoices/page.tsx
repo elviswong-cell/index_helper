@@ -27,6 +27,7 @@ import {
   getTask,
   getUserProfile,
   invoicedKeys,
+  isInvoiced,
   listInvoicesForUser,
   listRegistrationsForUser,
   prepareInvoiceSubmission,
@@ -68,6 +69,7 @@ interface Billable {
   item: InvoiceItem;
   month: string;
   invoiced: boolean;
+  paid: boolean;
 }
 
 interface EmailedInvoice {
@@ -108,6 +110,7 @@ export default function InvoicesPage() {
       setInvoices(invs);
 
       const billed = invoicedKeys(invs);
+      const paidKeys = invoicedKeys(invs.filter((inv) => inv.status === "paid"));
       const tasks = await Promise.all(
         Array.from(new Set(regs.map((r) => r.taskId))).map((id) =>
           getTask(id).catch(() => null),
@@ -135,7 +138,8 @@ export default function InvoicesPage() {
             key,
             item,
             month: monthKey(item.startAt),
-            invoiced: billed.has(key),
+            invoiced: isInvoiced(item, billed),
+            paid: isInvoiced(item, paidKeys),
           });
         }
       }
@@ -163,8 +167,7 @@ export default function InvoicesPage() {
     [billables],
   );
 
-  // Default to the most recent month with completed work, and pre-tick
-  // everything not already invoiced — the house rule is one invoice a month.
+  // Default to the most recent month with completed work.
   useEffect(() => {
     if (!month && months.length > 0) setMonth(months[0]);
   }, [months, month]);
@@ -178,13 +181,19 @@ export default function InvoicesPage() {
     setSelected(monthRows.filter((b) => !b.invoiced).map((b) => b.key));
   }, [monthRows]);
 
-  const chosen = monthRows.filter((b) => selected.includes(b.key));
+  const chosen = monthRows.filter((b) => !b.paid && selected.includes(b.key));
   const total =
     Math.round(chosen.reduce((sum, b) => sum + b.item.amount, 0) * 100) / 100;
   const missing = missingProfileFields(profile);
   const monthInvoices = invoices.filter((inv) => inv.month === month);
-  const monthPaid = monthInvoices.some((inv) => inv.status === "paid");
+  const hasPaidInvoice = monthInvoices.some((inv) => inv.status === "paid");
   const monthSubmitted = monthInvoices.some((inv) => inv.status === "submitted");
+
+  function toggleLesson(key: string) {
+    setSelected((prev) =>
+      prev.includes(key) ? prev.filter((selectedKey) => selectedKey !== key) : [...prev, key],
+    );
+  }
 
   function draft(): InvoiceDraft {
     return {
@@ -222,7 +231,7 @@ export default function InvoicesPage() {
       }
       return;
     }
-    if (chosen.length === 0 || monthPaid) return;
+    if (chosen.length === 0) return;
     if (missing.length > 0) {
       toast("error", t("profile_required_toast"));
       return;
@@ -241,7 +250,7 @@ export default function InvoicesPage() {
         bankAccountName: d.bankAccountName,
       });
       if (!submission) {
-        toast("error", t("invoice_month_paid"));
+        toast("error", t("invoice_lessons_already_paid"));
         await refresh();
         return;
       }
@@ -362,9 +371,15 @@ export default function InvoicesPage() {
                 ))}
               </div>
 
-              {(monthPaid || monthSubmitted) && (
+              {hasPaidInvoice && (
+                <p className="rounded-xl border border-border px-3 py-2 text-xs text-muted-foreground">
+                  {t("invoice_additional_lessons")}
+                </p>
+              )}
+
+              {monthSubmitted && (
                 <p className="rounded-xl border border-[hsl(var(--warning))]/40 bg-[hsl(var(--warning))]/5 px-3 py-2 text-xs">
-                  {t(monthPaid ? "invoice_month_paid" : "invoice_month_exists")}
+                  {t("invoice_month_exists")}
                 </p>
               )}
 
@@ -390,28 +405,24 @@ export default function InvoicesPage() {
                     {monthRows.map((b) => {
                       const start = toDate(b.item.startAt);
                       const end = toDate(b.item.endAt);
-                      const isSel = selected.includes(b.key);
+                      const isSel = !b.paid && selected.includes(b.key);
                       return (
                         <tr
                           key={b.key}
-                          onClick={() =>
-                            setSelected((prev) =>
-                              prev.includes(b.key)
-                                ? prev.filter((k) => k !== b.key)
-                                : [...prev, b.key],
-                            )
-                          }
-                          className={`border-t border-border/70 cursor-pointer transition-colors ${
-                            isSel ? "bg-primary/5" : "hover:bg-white/40"
+                          onClick={b.paid ? undefined : () => toggleLesson(b.key)}
+                          className={`border-t border-border/70 transition-colors ${
+                            b.paid ? "text-muted-foreground" :
+                              isSel ? "cursor-pointer bg-primary/5" : "cursor-pointer hover:bg-white/40"
                           }`}
                         >
                           <td className="px-3 py-2.5">
                             <input
                               type="checkbox"
                               checked={isSel}
-                              onChange={() => {}}
+                              disabled={b.paid}
+                              onChange={() => toggleLesson(b.key)}
                               onClick={(e) => e.stopPropagation()}
-                              className="h-4 w-4 accent-[hsl(var(--primary))] cursor-pointer"
+                              className="h-4 w-4 accent-[hsl(var(--primary))] cursor-pointer disabled:cursor-default"
                             />
                           </td>
                           <td className="px-3 py-2.5 whitespace-nowrap">
@@ -421,7 +432,7 @@ export default function InvoicesPage() {
                             {b.item.schoolName}
                             {b.invoiced && (
                               <Badge variant="muted" className="ml-2 text-[10px]">
-                                {t("already_invoiced")}
+                                {t(b.paid ? "invoice_paid" : "already_invoiced")}
                               </Badge>
                             )}
                           </td>
@@ -462,7 +473,7 @@ export default function InvoicesPage() {
                   <Button
                     type="button"
                     disabled={sending || (!pendingSave && (
-                      chosen.length === 0 || missing.length > 0 || monthPaid
+                      chosen.length === 0 || missing.length > 0
                     ))}
                     onClick={handleSend}
                     className="gap-2"
@@ -476,6 +487,11 @@ export default function InvoicesPage() {
                   </Button>
                 </div>
               </div>
+              {!pendingSave && missing.length > 0 && chosen.length > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  <Link href="/settings" className="underline">{t("invoice_complete_profile")}</Link>
+                </p>
+              )}
               <p className="text-xs text-muted-foreground">{t("send_invoice_note")}</p>
             </>
           )}

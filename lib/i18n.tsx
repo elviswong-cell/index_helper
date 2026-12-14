@@ -189,9 +189,17 @@ export const dict: Dict = {
     en: "Sending a new invoice replaces the earlier unpaid invoice for this month. Select all lessons you want to claim.",
     zh: "新 Invoice 會取代本月較早遞交但未付款嘅 Invoice。請選齊所有要申報嘅課堂。",
   },
-  invoice_month_paid: {
-    en: "This month's invoice has been paid. Contact accounts if you need to correct it.",
-    zh: "本月嘅 Invoice 已付款。如需更正，請聯絡會計。",
+  invoice_additional_lessons: {
+    en: "You can send an invoice for additional lessons this month. Paid lessons are locked.",
+    zh: "你仍然可以補交本月其他課堂的 Invoice。已出糧的課堂不可再選。",
+  },
+  invoice_lessons_already_paid: {
+    en: "The selection includes a paid lesson. Review your selection and try again.",
+    zh: "所選課堂包括已出糧的課堂。請確認課堂選擇後再試。",
+  },
+  invoice_complete_profile: {
+    en: "Complete your details in Settings to send this invoice.",
+    zh: "請先到設定補齊資料，再發送 Invoice。",
   },
   total_label: { en: "Total", zh: "合計" },
   preview_pdf: { en: "Download preview", zh: "下載預覽" },

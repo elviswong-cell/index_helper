@@ -37,7 +37,7 @@ export function registerInvoiceTools(server: McpServer): void {
       title: "List Invoices",
       description: `List invoices (the /admin/invoices database), newest first, optionally filtered by status, billing month, and/or tutor.
 
-House rule: one invoice per tutor per month. Submitting a new one for a month that already has one marks the earlier invoice 'superseded' rather than deleting it, so the paper trail stays intact — expect to see superseded rows for tutors who re-submitted.
+Each tutor has one pending invoice per month. A new submission supersedes earlier unpaid invoices for that month. Paid invoices stay in the history, and tutors can bill additional lessons that have not been paid.
 
 Args: status ('submitted'|'paid'|'superseded', optional), month (optional 'YYYY-MM'), user_id (optional), limit (1-200, default 50).
 Returns: {"count": number, "invoices": [{id, user_name, user_email, month, total, item_count, status, submitted_at, paid_at}]}.`,

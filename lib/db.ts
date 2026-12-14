@@ -458,10 +458,13 @@ export async function prepareInvoiceSubmission(args: InvoiceSubmission) {
   if (!db) throw new Error("Firestore not initialized");
   if (args.items.length === 0) throw new Error("請至少選擇一堂已完成的課堂");
 
-  const previous = (await listInvoicesForUser(args.userId)).filter(
-    (inv) => inv.month === args.month && inv.status !== "superseded",
+  const invoices = await listInvoicesForUser(args.userId);
+  const paidKeys = invoicedKeys(invoices.filter((inv) => inv.status === "paid"));
+  if (args.items.some((item) => isInvoiced(item, paidKeys))) return null;
+
+  const previous = invoices.filter(
+    (inv) => inv.month === args.month && inv.status === "submitted",
   );
-  if (previous.some((inv) => inv.status === "paid")) return null;
 
   return {
     args,
@@ -567,5 +570,11 @@ export function invoicedKeys(invoices: Invoice[]): Set<string> {
     }
   }
   return keys;
+}
+
+export function isInvoiced(item: InvoiceItem, keys: ReadonlySet<string>): boolean {
+  return (item.lessonIds ?? [item.lessonId]).some(
+    (lessonId) => keys.has(itemKey(item.taskId, lessonId)),
+  ) || keys.has(dailyBillingKey(item.taskId, item.startAt, item.position));
 }
 

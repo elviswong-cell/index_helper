@@ -30,6 +30,7 @@ import { useToast } from "@/components/toaster-context";
 import {
   listAllTasks,
   listRegistrationsByTask,
+  syncConfirmedCounts,
   cancelTask,
   reopenTask,
   deleteTask,
@@ -45,6 +46,7 @@ import {
 import {
   RATE_UNIT_LABEL,
   capacityLabel,
+  countsByLesson,
   lessonDays,
   lessonsOf,
   pendingCount,
@@ -71,7 +73,14 @@ export default function AdminPage() {
     try {
       const data = await listAllTasks();
       setTasks(data);
-      setRegsByTask(await listRegistrationsByTask(data.map((task) => task.id)));
+      const regs = await listRegistrationsByTask(data.map((task) => task.id));
+      setRegsByTask(regs);
+      // Repairs counts after a withdrawal or a change made outside this page.
+      if (user?.isAdmin) {
+        await Promise.all(
+          data.map((task) => regs[task.id] && syncConfirmedCounts(task, regs[task.id])),
+        );
+      }
     } catch (err) {
       console.error(err);
       toast("error", t("admin_load_failed"));
@@ -83,7 +92,7 @@ export default function AdminPage() {
   useEffect(() => {
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [configured]);
+  }, [configured, user?.isAdmin]);
 
   if (loading) {
     return <div className="text-muted-foreground">{t("loading")}</div>;
@@ -200,7 +209,7 @@ function AdminTaskCard({
   onAction: (action: "cancel" | "reopen" | "delete") => Promise<void>;
 }) {
   const { t } = useLang();
-  const fill = taskFill(task, regs);
+  const fill = taskFill(task, countsByLesson(task, regs));
   const waiting = pendingCount(task, regs);
   const lessons = lessonsOf(task);
   const multi = lessons.length > 1;

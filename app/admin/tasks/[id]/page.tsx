@@ -34,6 +34,7 @@ import { useToast } from "@/components/toaster-context";
 import {
   getTask,
   listRegistrationsForTask,
+  syncConfirmedCounts,
   cancelRegistration,
   decideRegistration,
   cancelTask,
@@ -104,7 +105,13 @@ export default function AdminTaskDetailPage() {
     try {
       const fetched = await getTask(id);
       setTask(fetched);
-      if (fetched) setRegs(await listRegistrationsForTask(fetched.id));
+      if (fetched) {
+        const nextRegs = await listRegistrationsForTask(fetched.id);
+        setRegs(nextRegs);
+        // Every decision and removal ends in a refresh, so this keeps the
+        // public counts current.
+        if (user?.isAdmin) await syncConfirmedCounts(fetched, nextRegs);
+      }
     } catch (err) {
       console.error(err);
       toast("error", t("load_failed_generic"));
@@ -116,7 +123,7 @@ export default function AdminTaskDetailPage() {
   useEffect(() => {
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, user?.isAdmin]);
 
   /** Save the admin's per-lesson decisions, then (optionally) email the applicant. */
   async function handleSave(
@@ -218,7 +225,7 @@ export default function AdminTaskDetailPage() {
   );
   const unit = rateUnitFor(task);
   const counts = countsByLesson(task, regs);
-  const fill = taskFill(task, regs);
+  const fill = taskFill(task, counts);
 
   const statusOrder: Record<RegistrationStatus, number> = {
     pending: 0,

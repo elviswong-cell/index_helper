@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getCaller, isAdminCaller } from "@/lib/server-auth";
 
 export const runtime = "nodejs";
 
@@ -214,6 +215,15 @@ function buildHtml(p: Required<Pick<Payload, "userName" | "schoolName" | "status
 export async function POST(req: Request) {
   const RESEND_API_KEY = process.env.RESEND_API_KEY;
   const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
+
+  // The recipient and the wording come from the browser, so only admins may send.
+  const caller = await getCaller(req);
+  if (!caller) {
+    return NextResponse.json({ ok: false, error: "Please sign in again" }, { status: 401 });
+  }
+  if (!isAdminCaller(caller)) {
+    return NextResponse.json({ ok: false, error: "Admins only" }, { status: 403 });
+  }
 
   if (!RESEND_API_KEY) {
     console.error("RESEND_API_KEY not set");

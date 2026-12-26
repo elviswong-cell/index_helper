@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { auth } from "./firebase";
 import {
   RATE_UNIT_LABEL,
   appliedRoles,
@@ -11,6 +12,15 @@ import {
   type RegistrationStatus,
   type Task,
 } from "./types";
+
+/** The email routes only accept a signed-in caller. */
+async function authHeaders(): Promise<Record<string, string>> {
+  const token = await auth?.currentUser?.getIdToken();
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
 
 const POSITION_EN: Record<Registration["position"], string> = {
   mt: "MT (Main Tutor)",
@@ -142,7 +152,7 @@ export async function sendInvoiceEmail(args: {
 }): Promise<string[]> {
   const res = await fetch("/api/send-invoice", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: await authHeaders(),
     body: JSON.stringify({
       userName: args.userName,
       userEmail: args.userEmail,
@@ -180,7 +190,7 @@ export async function sendStatusEmail(
 ): Promise<void> {
   const res = await fetch("/api/send-confirmation", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: await authHeaders(),
     body: JSON.stringify(buildStatusEmailPayload(registration, task, status)),
   });
   if (!res.ok) {

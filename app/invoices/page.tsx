@@ -284,7 +284,7 @@ export default function InvoicesPage() {
 
   if (!user) {
     return (
-      <div className="rounded-[20px] glass p-8 text-center">
+      <div className="rounded-2xl glass p-8 text-center">
         <Receipt className="h-12 w-12 text-muted-foreground/40 mx-auto mb-4" />
         <h2 className="text-xl font-semibold mb-2">{t("need_sign_in")}</h2>
         <p className="text-sm text-muted-foreground mb-4">{t("invoice_need_sign_in")}</p>
@@ -312,7 +312,7 @@ export default function InvoicesPage() {
         className={`flex items-start gap-2 rounded-2xl border px-4 py-3 text-sm ${
           afterCutoff
             ? "border-[hsl(var(--warning))]/40 bg-[hsl(var(--warning))]/5"
-            : "border-border bg-white/50"
+            : "border-border bg-paper"
         }`}
       >
         <CalendarClock className="h-5 w-5 shrink-0 text-muted-foreground" />
@@ -363,7 +363,7 @@ export default function InvoicesPage() {
                     className={`press rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
                       month === m
                         ? "border-primary bg-primary/5 text-foreground"
-                        : "border-border bg-white/60 text-muted-foreground"
+                        : "border-border bg-paper text-muted-foreground"
                     }`}
                   >
                     {formatMonth(m, lang)}
@@ -392,7 +392,7 @@ export default function InvoicesPage() {
               <div className="overflow-x-auto rounded-2xl border border-border">
                 <table className="w-full min-w-[680px] text-sm">
                   <thead>
-                    <tr className="bg-white/60 text-xs text-muted-foreground">
+                    <tr className="bg-paper text-xs text-muted-foreground">
                       <th className="px-3 py-2 w-10" />
                       <th className="px-3 py-2 text-left font-medium">{t("th_date")}</th>
                       <th className="px-3 py-2 text-left font-medium">{t("th_school")}</th>
@@ -412,7 +412,7 @@ export default function InvoicesPage() {
                           onClick={b.paid ? undefined : () => toggleLesson(b.key)}
                           className={`border-t border-border/70 transition-colors ${
                             b.paid ? "text-muted-foreground" :
-                              isSel ? "cursor-pointer bg-primary/5" : "cursor-pointer hover:bg-white/40"
+                              isSel ? "cursor-pointer bg-primary/5" : "cursor-pointer hover:bg-brand-soft"
                           }`}
                         >
                           <td className="px-3 py-2.5">
@@ -516,7 +516,7 @@ export default function InvoicesPage() {
                 return (
                   <div
                     key={inv.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-white/50 p-3"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-paper p-3"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">

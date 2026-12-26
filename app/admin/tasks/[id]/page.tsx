@@ -197,7 +197,7 @@ export default function AdminTaskDetailPage() {
 
   if (!task) {
     return (
-      <div className="rounded-[20px] glass p-8 text-center">
+      <div className="rounded-2xl glass p-8 text-center">
         <h2 className="text-xl font-semibold mb-2">{t("job_not_found_admin")}</h2>
         <Button asChild variant="outline">
           <Link href="/admin">{t("back_to_admin")}</Link>
@@ -322,7 +322,7 @@ export default function AdminTaskDetailPage() {
             )}
           </div>
           {task.notes && (
-            <div className="mt-4 rounded-2xl border border-white/60 bg-white/50 p-3 text-sm">
+            <div className="mt-4 rounded-2xl border border-border bg-paper p-3 text-sm">
               <p className="text-xs text-muted-foreground mb-1">{t("label_notes")}</p>
               <p className="whitespace-pre-wrap">{task.notes}</p>
             </div>
@@ -340,7 +340,7 @@ export default function AdminTaskDetailPage() {
           <div className="overflow-x-auto rounded-2xl border border-border">
             <table className="w-full min-w-[680px] text-sm">
               <thead>
-                <tr className="bg-white/60 text-xs text-muted-foreground">
+                <tr className="bg-paper text-xs text-muted-foreground">
                   <th className="px-3 py-2 text-left font-medium">{t("th_lesson")}</th>
                   <th className="px-3 py-2 text-left font-medium">{t("th_date")}</th>
                   <th className="px-3 py-2 text-left font-medium">{t("th_time")}</th>
@@ -509,7 +509,7 @@ function RegistrationRow({
     <div
       className={`rounded-2xl border p-3 space-y-3 ${
         reg.status === "confirmed"
-          ? "border-white/60 bg-white/50"
+          ? "border-border bg-paper"
           : reg.status === "declined"
             ? "border-destructive/20 bg-destructive/5"
             : "border-[hsl(var(--warning))]/30 bg-[hsl(var(--warning))]/5"
@@ -613,7 +613,7 @@ function RegistrationRow({
                           className={`press rounded-lg border px-2 py-1 text-xs font-medium transition-colors ${
                             draft[key] === d
                               ? decisionActiveClass(d)
-                              : "border-border bg-white/60 text-muted-foreground hover:border-primary/40"
+                              : "border-border bg-paper text-muted-foreground hover:border-primary/40"
                           }`}
                         >
                           {t(statusLabelKey(d))}

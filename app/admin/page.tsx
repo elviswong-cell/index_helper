@@ -91,7 +91,7 @@ export default function AdminPage() {
 
   if (!user) {
     return (
-      <div className="rounded-[20px] glass p-8 text-center">
+      <div className="rounded-2xl glass p-8 text-center">
         <ShieldCheck className="h-12 w-12 text-muted-foreground/40 mx-auto mb-4" />
         <h2 className="text-xl font-semibold mb-2">{t("admin_need_login_title")}</h2>
         <p className="text-sm text-muted-foreground mb-4">{t("admin_need_login_desc")}</p>
@@ -104,7 +104,7 @@ export default function AdminPage() {
 
   if (!user.isAdmin) {
     return (
-      <div className="rounded-[20px] border border-destructive/30 bg-destructive/5 p-8 text-center">
+      <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-8 text-center">
         <ShieldCheck className="h-12 w-12 text-destructive mx-auto mb-4" />
         <h2 className="text-xl font-semibold mb-2">{t("admin_denied_title")}</h2>
         <p className="text-sm text-muted-foreground">{t("admin_denied_desc")}</p>
@@ -145,7 +145,7 @@ export default function AdminPage() {
       </div>
 
       {tasks.length === 0 ? (
-        <div className="flex flex-col items-center justify-center text-center py-16 px-4 rounded-[20px] glass">
+        <div className="flex flex-col items-center justify-center text-center py-16 px-4 rounded-2xl glass">
           <ClipboardList className="h-12 w-12 text-muted-foreground/50 mb-4" />
           <h3 className="text-lg font-semibold mb-1">{t("admin_no_jobs_title")}</h3>
           <p className="text-sm text-muted-foreground max-w-md mb-4">{t("admin_no_jobs_desc")}</p>

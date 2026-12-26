@@ -29,8 +29,8 @@ export default function LoginPage() {
     <div className="min-h-[60vh] flex items-center justify-center">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center space-y-3">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 shadow-lg shadow-cyan-500/30">
-            <Sparkles className="h-7 w-7 text-background" strokeWidth={2.5} />
+          <div className="mx-auto flex h-14 w-14 items-center justify-center block-btn -rotate-6 rounded-lg bg-brand">
+            <Sparkles className="h-7 w-7 text-ink" strokeWidth={2.5} />
           </div>
           <CardTitle className="text-2xl">{t("login_title")}</CardTitle>
           <CardDescription>{t("login_desc")}</CardDescription>

@@ -269,7 +269,7 @@ function Row({ reg, onCancel }: { reg: JoinedReg; onCancel: () => void }) {
             <div className="overflow-x-auto rounded-2xl border border-border">
               <table className="w-full min-w-[460px] text-sm">
                 <thead>
-                  <tr className="bg-white/60 text-xs text-muted-foreground">
+                  <tr className="bg-paper text-xs text-muted-foreground">
                     <th className="px-3 py-2 text-left font-medium">{t("th_lesson")}</th>
                     <th className="px-3 py-2 text-left font-medium">{t("th_date")}</th>
                     <th className="px-3 py-2 text-left font-medium">{t("th_time")}</th>

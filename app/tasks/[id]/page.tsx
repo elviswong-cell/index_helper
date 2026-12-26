@@ -204,7 +204,7 @@ export default function TaskDetailPage() {
 
   if (!task) {
     return (
-      <div className="rounded-[20px] glass p-8 text-center">
+      <div className="rounded-2xl glass p-8 text-center">
         <Briefcase className="h-10 w-10 text-muted-foreground/50 mx-auto mb-3" />
         <h2 className="text-lg font-medium mb-2">{t("job_not_found")}</h2>
         <Button asChild variant="outline">
@@ -368,16 +368,16 @@ export default function TaskDetailPage() {
           </div>
 
           {task.notes && (
-            <div className="rounded-2xl border border-white/60 bg-white/50 p-4">
+            <div className="rounded-2xl border border-border bg-paper p-4">
               <p className="text-xs text-muted-foreground mb-1">{t("label_notes")}</p>
               <p className="text-sm whitespace-pre-wrap">{task.notes}</p>
             </div>
           )}
 
           {isOpen && (
-            <div className="border-t border-white/60 pt-6 space-y-4">
+            <div className="border-t border-border pt-6 space-y-4">
               {myReg ? (
-                <div className="rounded-2xl border border-white/60 bg-white/50 p-4 space-y-4">
+                <div className="rounded-2xl border border-border bg-paper p-4 space-y-4">
                   <div className="flex items-center gap-2">
                     <CheckCircle2
                       className={`h-5 w-5 ${
@@ -406,16 +406,16 @@ export default function TaskDetailPage() {
                   </Button>
                 </div>
               ) : !user ? (
-                <div className="rounded-2xl border border-white/60 bg-white/50 p-4 text-center space-y-3">
+                <div className="rounded-2xl border border-border bg-paper p-4 text-center space-y-3">
                   <p className="text-sm text-muted-foreground">{t("please_sign_in")}</p>
                   <Button onClick={() => signInWithGoogle()}>{t("google_login")}</Button>
                 </div>
               ) : pastDeadline ? (
-                <div className="rounded-2xl border border-white/60 bg-white/50 p-4 text-center text-sm text-muted-foreground">
+                <div className="rounded-2xl border border-border bg-paper p-4 text-center text-sm text-muted-foreground">
                   {t("past_deadline")}
                 </div>
               ) : missing.length > 0 ? (
-                <div className="rounded-2xl border border-white/60 bg-white/50 p-4 space-y-3">
+                <div className="rounded-2xl border border-border bg-paper p-4 space-y-3">
                   <div className="flex items-start gap-2">
                     <FileWarning className="h-5 w-5 shrink-0 mt-0.5 text-[hsl(var(--warning))]" />
                     <div>
@@ -569,7 +569,7 @@ function LessonPicker({
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full min-w-[620px] text-sm">
           <thead>
-            <tr className="bg-white/60 text-xs text-muted-foreground">
+            <tr className="bg-paper text-xs text-muted-foreground">
               <th className="px-3 py-2 text-left font-medium">{t("th_lesson")}</th>
               <th className="px-3 py-2 text-left font-medium">{t("th_date")}</th>
               <th className="px-3 py-2 text-left font-medium">{t("th_time")}</th>
@@ -627,7 +627,7 @@ function LessonPicker({
                           isFull
                             ? "cursor-not-allowed opacity-50"
                             : `cursor-pointer ${
-                                isSelected ? "bg-primary/5" : "hover:bg-white/40"
+                                isSelected ? "bg-primary/5" : "hover:bg-brand-soft"
                               }`
                         }`}
                       >
@@ -679,7 +679,7 @@ function MyLessonsTable({ task, reg }: { task: Task; reg: Registration }) {
     <div className="overflow-x-auto rounded-2xl border border-border">
       <table className="w-full min-w-[520px] text-sm">
         <thead>
-          <tr className="bg-white/60 text-xs text-muted-foreground">
+          <tr className="bg-paper text-xs text-muted-foreground">
             <th className="px-3 py-2 text-left font-medium">{t("th_lesson")}</th>
             <th className="px-3 py-2 text-left font-medium">{t("th_date")}</th>
             <th className="px-3 py-2 text-left font-medium">{t("th_time")}</th>

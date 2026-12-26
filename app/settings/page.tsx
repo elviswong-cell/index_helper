@@ -197,7 +197,7 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {scrcUrl ? (
-            <div className="flex items-center gap-2 rounded-xl border border-border bg-white/60 px-3 py-2 text-sm">
+            <div className="flex items-center gap-2 rounded-xl border border-border bg-paper px-3 py-2 text-sm">
               <CheckCircle2 className="h-4 w-4 text-[hsl(var(--success))] shrink-0" />
               <span className="flex-1">{t("scrc_on_file")}</span>
               <a

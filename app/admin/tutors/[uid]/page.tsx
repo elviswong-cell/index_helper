@@ -341,7 +341,7 @@ export default function AdminTutorDetailPage() {
               className={`press rounded-full border px-3 py-1 text-sm transition-colors ${
                 month === "all"
                   ? "border-primary bg-primary/5"
-                  : "border-border bg-white/60 text-muted-foreground"
+                  : "border-border bg-paper text-muted-foreground"
               }`}
             >
               {t("filter_all")}
@@ -354,7 +354,7 @@ export default function AdminTutorDetailPage() {
                 className={`press rounded-full border px-3 py-1 text-sm transition-colors ${
                   month === m
                     ? "border-primary bg-primary/5"
-                    : "border-border bg-white/60 text-muted-foreground"
+                    : "border-border bg-paper text-muted-foreground"
                 }`}
               >
                 {formatMonth(m, lang)}
@@ -371,7 +371,7 @@ export default function AdminTutorDetailPage() {
               <div className="overflow-x-auto rounded-2xl border border-border">
                 <table className="w-full min-w-[680px] text-sm">
                   <thead>
-                    <tr className="bg-white/60 text-xs text-muted-foreground">
+                    <tr className="bg-paper text-xs text-muted-foreground">
                       <th className="px-3 py-2 text-left font-medium">{t("th_date")}</th>
                       <th className="px-3 py-2 text-left font-medium">{t("th_school")}</th>
                       <th className="px-3 py-2 text-left font-medium">{t("th_time")}</th>
@@ -439,7 +439,7 @@ export default function AdminTutorDetailPage() {
               {invoices.map((inv) => (
                 <div
                   key={inv.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-white/50 px-3 py-2"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-paper px-3 py-2"
                 >
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-medium text-sm">

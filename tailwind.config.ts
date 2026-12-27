@@ -16,7 +16,12 @@ const config: Config = {
       },
     },
     extend: {
+      // Text needs a darker orange than fills to stay readable on white.
+      textColor: { primary: { DEFAULT: "#b4540a", foreground: "hsl(var(--primary-foreground))" } },
       colors: {
+        ink: "#23212c",
+        paper: "#f5f5f7",
+        brand: { DEFAULT: "#ff992c", soft: "#fff1e4" },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -56,9 +61,14 @@ const config: Config = {
         },
       },
       borderRadius: {
+        // Same scale as INDEX 營運平台: small corners, pills included.
+        sm: "2px",
+        DEFAULT: "3px",
+        md: "4px",
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        xl: "8px",
+        "2xl": "10px",
+        full: "3px",
       },
       keyframes: {
         "accordion-down": {

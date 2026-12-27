@@ -113,7 +113,7 @@ export default function EditTaskPage() {
 
   if (!task) {
     return (
-      <div className="rounded-[20px] glass p-8 text-center">
+      <div className="rounded-2xl glass p-8 text-center">
         <h2 className="text-lg font-medium mb-2">{t("job_not_found_admin")}</h2>
         <Button asChild variant="outline">
           <Link href="/admin">{t("back_to_admin")}</Link>

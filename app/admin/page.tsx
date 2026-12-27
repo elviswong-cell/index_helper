@@ -30,6 +30,7 @@ import { useToast } from "@/components/toaster-context";
 import {
   listAllTasks,
   listRegistrationsByTask,
+  syncConfirmedCounts,
   cancelTask,
   reopenTask,
   deleteTask,
@@ -45,6 +46,7 @@ import {
 import {
   RATE_UNIT_LABEL,
   capacityLabel,
+  countsByLesson,
   lessonDays,
   lessonsOf,
   pendingCount,
@@ -55,6 +57,7 @@ import {
 } from "@/lib/types";
 import type { Registration, Task } from "@/lib/types";
 import { LessonCalendarHover } from "@/components/lesson-calendar";
+import { InviteButton } from "@/components/invite-button";
 import { useLang } from "@/lib/i18n";
 
 export default function AdminPage() {
@@ -71,7 +74,14 @@ export default function AdminPage() {
     try {
       const data = await listAllTasks();
       setTasks(data);
-      setRegsByTask(await listRegistrationsByTask(data.map((task) => task.id)));
+      const regs = await listRegistrationsByTask(data.map((task) => task.id));
+      setRegsByTask(regs);
+      // Repairs counts after a withdrawal or a change made outside this page.
+      if (user?.isAdmin) {
+        await Promise.all(
+          data.map((task) => regs[task.id] && syncConfirmedCounts(task, regs[task.id])),
+        );
+      }
     } catch (err) {
       console.error(err);
       toast("error", t("admin_load_failed"));
@@ -83,7 +93,7 @@ export default function AdminPage() {
   useEffect(() => {
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [configured]);
+  }, [configured, user?.isAdmin]);
 
   if (loading) {
     return <div className="text-muted-foreground">{t("loading")}</div>;
@@ -91,7 +101,7 @@ export default function AdminPage() {
 
   if (!user) {
     return (
-      <div className="rounded-[20px] glass p-8 text-center">
+      <div className="rounded-2xl glass p-8 text-center">
         <ShieldCheck className="h-12 w-12 text-muted-foreground/40 mx-auto mb-4" />
         <h2 className="text-xl font-semibold mb-2">{t("admin_need_login_title")}</h2>
         <p className="text-sm text-muted-foreground mb-4">{t("admin_need_login_desc")}</p>
@@ -104,7 +114,7 @@ export default function AdminPage() {
 
   if (!user.isAdmin) {
     return (
-      <div className="rounded-[20px] border border-destructive/30 bg-destructive/5 p-8 text-center">
+      <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-8 text-center">
         <ShieldCheck className="h-12 w-12 text-destructive mx-auto mb-4" />
         <h2 className="text-xl font-semibold mb-2">{t("admin_denied_title")}</h2>
         <p className="text-sm text-muted-foreground">{t("admin_denied_desc")}</p>
@@ -145,7 +155,7 @@ export default function AdminPage() {
       </div>
 
       {tasks.length === 0 ? (
-        <div className="flex flex-col items-center justify-center text-center py-16 px-4 rounded-[20px] glass">
+        <div className="flex flex-col items-center justify-center text-center py-16 px-4 rounded-2xl glass">
           <ClipboardList className="h-12 w-12 text-muted-foreground/50 mb-4" />
           <h3 className="text-lg font-semibold mb-1">{t("admin_no_jobs_title")}</h3>
           <p className="text-sm text-muted-foreground max-w-md mb-4">{t("admin_no_jobs_desc")}</p>
@@ -200,7 +210,7 @@ function AdminTaskCard({
   onAction: (action: "cancel" | "reopen" | "delete") => Promise<void>;
 }) {
   const { t } = useLang();
-  const fill = taskFill(task, regs);
+  const fill = taskFill(task, countsByLesson(task, regs));
   const waiting = pendingCount(task, regs);
   const lessons = lessonsOf(task);
   const multi = lessons.length > 1;
@@ -281,6 +291,12 @@ function AdminTaskCard({
       </CardHeader>
       <CardContent className="pt-0" />
       <CardFooter className="mt-auto pt-4 flex flex-col gap-2">
+        <InviteButton
+          task={task}
+          counts={countsByLesson(task, regs)}
+          position="ta"
+          className="w-full"
+        />
         <Button asChild variant="outline" className="w-full gap-2">
           <Link href={`/admin/tasks/${task.id}`}>
             <Edit className="h-4 w-4" />

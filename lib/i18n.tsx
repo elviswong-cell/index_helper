@@ -16,7 +16,7 @@ type Dict = Record<string, { en: string; zh: string }>;
 
 export const dict: Dict = {
   // Header / nav
-  nav_jobs: { en: "Jobs", zh: "工作列表" },
+  nav_home: { en: "Now", zh: "現在要做" },
   nav_my_registrations: { en: "My Applications", zh: "我的報名" },
   nav_settings: { en: "Settings", zh: "設定" },
   nav_admin: { en: "Admin", zh: "管理後台" },
@@ -27,20 +27,31 @@ export const dict: Dict = {
   logout: { en: "Log out", zh: "登出" },
   admin_badge: { en: "Admin", zh: "管理員" },
 
-  // Home page
-  home_title: { en: "INDEX ACADEMY Job Board", zh: "INDEX ACADEMY 工作列表" },
-  home_subtitle: {
-    en: "Browse all open jobs. Sign in with Google and set your phone number in Settings before applying.",
-    zh: "瀏覽所有開放中的工作。報名前請先用 Google 登入，並在「設定」填寫電話號碼。",
-  },
-  no_open_jobs_title: { en: "No open jobs right now", zh: "目前沒有開放中的工作" },
-  no_open_jobs_desc: { en: "Please check back later.", zh: "請稍後再回來查看。" },
-  jobs_count: { en: "open jobs", zh: "個開放工作" },
-  view_and_apply: { en: "View & apply", zh: "查看並報名" },
-  open: { en: "Open", zh: "開放" },
+  // Home page: one step at a time
+  step_signin: { en: "Sign in to start", zh: "先登入" },
+  step_signin_desc: { en: "Use the same Google account every time.", zh: "每次都用同一個 Google 帳戶。" },
+  step_profile: { en: "Fill in your details", zh: "填好資料" },
+  step_profile_go: { en: "Fill in now", zh: "開始填寫" },
+  step_invoice: { en: "Claim your pay:", zh: "可以收工資：" },
+  step_invoice_go: { en: "Check and send", zh: "核對並發送" },
+  step_today: { en: "You have a lesson today", zh: "今日有課" },
+  step_next_lesson: { en: "Your next lesson", zh: "下一堂" },
+  step_arrive_early: { en: "Please arrive 10–15 minutes early.", zh: "請提早 10 至 15 分鐘到達。" },
+  step_waiting: { en: "Nothing to do yet", zh: "已報名，等候確認" },
+  step_waiting_desc: { en: "We've got your application and will email you the result.", zh: "有結果會電郵通知你，現在不用做任何事。" },
+  step_none: { en: "All done", zh: "全部完成" },
+  step_none_desc: { en: "We'll send you a WhatsApp link when there is a job for you.", zh: "有合適的課堂，我們會用 WhatsApp 傳連結給你。" },
+
+  // Invitations
+  invite_ta: { en: "Invite a TA on WhatsApp", zh: "WhatsApp 邀請助教" },
+  invite_mt: { en: "Invite an MT on WhatsApp", zh: "WhatsApp 邀請主教" },
+  choose_role: { en: "Which role?", zh: "你想做哪個職位？" },
+  choose_dates: { en: "Untick any date you can't make", zh: "不能出席的日期，請取消剔選" },
+  accept_job: { en: "I can do it", zh: "可以，報名" },
+  cannot_do: { en: "Can't make it? Just reply on WhatsApp.", zh: "不可以的話，在 WhatsApp 回覆我們就可以。" },
 
   // Task detail
-  back_to_jobs: { en: "Back to job list", zh: "返回工作列表" },
+  back_home: { en: "Back", zh: "返回" },
   job_not_found: { en: "Job not found", zh: "找不到此工作" },
   status_open: { en: "Open", zh: "開放報名" },
   status_cancelled: { en: "Cancelled", zh: "已取消" },
@@ -71,24 +82,9 @@ export const dict: Dict = {
   per_lesson: { en: "per lesson", zh: "每堂" },
   show_course_calendar: { en: "Show the course calendar", zh: "顯示課堂日曆" },
   course_days_suffix: { en: "course days", zh: "個上課日" },
-  select_lessons: {
-    en: "Select the lessons and roles you can cover",
-    zh: "選擇你可以出席的堂數及職位",
-  },
-  select_lessons_hint: {
-    en: "Tick the MT and/or TA box on every date you're available for — the admin can accept some and decline others.",
-    zh: "喺你有空嘅日期勾選 MT 或 TA（可兩者都揀）。管理員可以只接受其中部分。",
-  },
-  select_all: { en: "Select all", zh: "全選" },
-  clear_all: { en: "Clear", zh: "清除" },
   select_lesson_required: {
     en: "Please select at least one lesson and role",
     zh: "請至少選擇一堂課的一個職位",
-  },
-  slot_count_suffix: { en: "slots", zh: "個名額" },
-  full_lesson_locked_hint: {
-    en: "Full slots can't be selected, and “—” means that lesson isn't hiring that role.",
-    zh: "已額滿的名額無法選擇；「—」代表該堂不招聘此職位。",
   },
   th_lesson: { en: "Lesson", zh: "堂數" },
   th_date: { en: "Date", zh: "日期" },
@@ -332,7 +328,6 @@ export const dict: Dict = {
   confirmed_of: { en: "confirmed", zh: "已確認" },
   contact_phone: { en: "Contact phone", zh: "聯絡電話" },
   edit: { en: "edit", zh: "修改" },
-  submit_application: { en: "Submit application", zh: "提交報名" },
   submitting: { en: "Submitting...", zh: "報名中..." },
   submit_note: {
     en: "You'll be placed on the pending list; once an admin confirms you'll receive a confirmation email.",
@@ -390,8 +385,11 @@ export const dict: Dict = {
   },
   refresh: { en: "Refresh", zh: "重新整理" },
   no_applications_title: { en: "No applications yet", zh: "尚未報名任何工作" },
-  no_applications_desc: { en: "Browse jobs to find one that interests you", zh: "到工作列表找一個你感興趣的工作" },
-  browse_jobs: { en: "Browse jobs", zh: "瀏覽工作" },
+  no_applications_desc: { en: "We'll send you a WhatsApp link when there is a job for you", zh: "有合適的課堂，我們會用 WhatsApp 傳連結給你" },
+  cancel_application_confirm: {
+    en: "Withdraw from every lesson of this job? This cannot be undone.",
+    zh: "確定取消此工作的所有課堂？此操作無法復原。",
+  },
   deleted_job: { en: "(job removed)", zh: "（工作已刪除）" },
 
   // Admin
@@ -558,6 +556,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stored = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
     if (stored === "en" || stored === "zh") setLangState(stored);
+    // First visit: follow the phone's own language.
+    else if (navigator.language.toLowerCase().startsWith("zh")) setLangState("zh");
   }, []);
 
   function setLang(l: Lang) {

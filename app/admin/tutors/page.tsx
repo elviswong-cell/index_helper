@@ -220,7 +220,7 @@ export default function AdminTutorsPage() {
               className={`press rounded-full border px-3 py-1 text-sm transition-colors ${
                 month === "all"
                   ? "border-primary bg-primary/5"
-                  : "border-border bg-white/60 text-muted-foreground"
+                  : "border-border bg-paper text-muted-foreground"
               }`}
             >
               {t("filter_all")}
@@ -233,7 +233,7 @@ export default function AdminTutorsPage() {
                 className={`press rounded-full border px-3 py-1 text-sm transition-colors ${
                   month === m
                     ? "border-primary bg-primary/5"
-                    : "border-border bg-white/60 text-muted-foreground"
+                    : "border-border bg-paper text-muted-foreground"
                 }`}
               >
                 {formatMonth(m, lang)}
@@ -249,7 +249,7 @@ export default function AdminTutorsPage() {
             <div className="overflow-x-auto rounded-2xl border border-border">
               <table className="w-full min-w-[820px] text-sm">
                 <thead>
-                  <tr className="bg-white/60 text-xs text-muted-foreground">
+                  <tr className="bg-paper text-xs text-muted-foreground">
                     <th className="px-3 py-2 text-left font-medium">{t("th_name")}</th>
                     <th className="px-3 py-2 text-left font-medium">{t("th_contact")}</th>
                     <th className="px-3 py-2 text-left font-medium">{t("th_scrc")}</th>

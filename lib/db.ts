@@ -35,6 +35,7 @@ import {
   type Invoice,
   type InvoiceItem,
   type InvoiceStatus,
+  type LessonCounts,
   type Task,
   type Registration,
   type RegistrationStatus,
@@ -108,17 +109,6 @@ export async function getTask(taskId: string): Promise<Task | null> {
   const snap = await getDoc(doc(db, "tasks", taskId));
   if (!snap.exists()) return null;
   return { id: snap.id, ...(snap.data() as Omit<Task, "id">) };
-}
-
-export async function listOpenTasks(): Promise<Task[]> {
-  if (!db) throw new Error("Firestore not initialized");
-  const constraints: QueryConstraint[] = [
-    where("status", "==", "open"),
-    orderBy("startAt", "asc"),
-  ];
-  const q = query(collection(db, "tasks"), ...constraints);
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Task, "id">) }));
 }
 
 export async function listAllTasks(): Promise<Task[]> {
@@ -339,8 +329,8 @@ export async function listRegistrationsForTask(
 /**
  * Registrations for several jobs at once, keyed by task id. Used by the list
  * pages so each card can show how full it is without opening the job.
- * Queried per task (rather than reading the whole collection) so it works
- * for signed-out visitors on the public job list.
+ * Admin-only. A job that could not be read is left out, so one failure
+ * doesn't blank the list and is never mistaken for "nobody applied".
  */
 export async function listRegistrationsByTask(
   taskIds: string[],
@@ -348,14 +338,48 @@ export async function listRegistrationsByTask(
   const results = await Promise.all(
     taskIds.map(async (taskId) => {
       try {
-        return [taskId, await listRegistrationsForTask(taskId)] as const;
+        return [[taskId, await listRegistrationsForTask(taskId)] as const];
       } catch {
-        // One unreadable job shouldn't blank out the whole list.
-        return [taskId, [] as Registration[]] as const;
+        return [];
       }
     }),
   );
-  return Object.fromEntries(results);
+  return Object.fromEntries(results.flat());
+}
+
+/**
+ * How full a job is, for applicants. Uses the counts saved on the task; a job
+ * no admin has opened since those were added falls back to counting its
+ * applications, which firestore.rules may refuse. Admins check capacity again
+ * when they confirm, so an unknown count only means "looks open".
+ */
+export async function confirmedCountsFor(task: Task): Promise<LessonCounts> {
+  if (task.confirmedCounts) return task.confirmedCounts;
+  const regs = await listRegistrationsForTask(task.id).catch(() => []);
+  return countsByLesson(task, regs);
+}
+
+/**
+ * Saves the confirmed head counts on the task when they have changed.
+ * Admin-only; a failure is logged and never blocks the page.
+ */
+export async function syncConfirmedCounts(
+  task: Task,
+  regs: Registration[],
+): Promise<void> {
+  const counts = countsByLesson(task, regs);
+  const saved = task.confirmedCounts ?? {};
+  const ids = Object.keys(counts);
+  const same =
+    task.confirmedCounts !== undefined &&
+    Object.keys(saved).length === ids.length &&
+    ids.every((id) => saved[id]?.mt === counts[id].mt && saved[id]?.ta === counts[id].ta);
+  if (same) return;
+  try {
+    await updateTask(task.id, { confirmedCounts: counts });
+  } catch (err) {
+    console.error("Could not save confirmed counts:", err);
+  }
 }
 
 /** Live view of every job. Returns an unsubscribe function. */

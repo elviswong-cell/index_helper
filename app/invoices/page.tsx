@@ -24,16 +24,16 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/components/auth-provider";
 import { useToast } from "@/components/toaster-context";
 import {
-  getTask,
-  getUserProfile,
-  invoicedKeys,
-  isInvoiced,
-  listInvoicesForUser,
-  listRegistrationsForUser,
   prepareInvoiceSubmission,
   submitInvoice,
   toDate,
 } from "@/lib/db";
+import {
+  lessonsToInvoice,
+  loadMyWork,
+  monthToInvoice,
+  type Billable,
+} from "@/lib/my-work";
 import { sendInvoiceEmail } from "@/lib/mail";
 import {
   buildInvoicePdfBase64,
@@ -51,26 +51,12 @@ import {
 import { InvoiceStatusBadge } from "@/components/invoice-status-badge";
 import {
   INVOICE_CUTOFF_DAY,
-  billableSlots,
-  buildInvoiceItems,
-  dailyBillingKey,
-  itemKey,
   missingProfileFields,
-  monthKey,
   type Invoice,
-  type InvoiceItem,
   type InvoiceStatus,
   type UserProfile,
 } from "@/lib/types";
 import { useLang } from "@/lib/i18n";
-
-interface Billable {
-  key: string;
-  item: InvoiceItem;
-  month: string;
-  invoiced: boolean;
-  paid: boolean;
-}
 
 interface EmailedInvoice {
   submission: NonNullable<Awaited<ReturnType<typeof prepareInvoiceSubmission>>>;
@@ -101,54 +87,10 @@ export default function InvoicesPage() {
     }
     setFetching(true);
     try {
-      const [regs, invs, prof] = await Promise.all([
-        listRegistrationsForUser(user.uid),
-        listInvoicesForUser(user.uid),
-        getUserProfile(user.uid),
-      ]);
-      setProfile(prof);
-      setInvoices(invs);
-
-      const billed = invoicedKeys(invs);
-      const paidKeys = invoicedKeys(invs.filter((inv) => inv.status === "paid"));
-      const tasks = await Promise.all(
-        Array.from(new Set(regs.map((r) => r.taskId))).map((id) =>
-          getTask(id).catch(() => null),
-        ),
-      );
-      const byId = new Map(tasks.filter(Boolean).map((task) => [task!.id, task!]));
-
-      const rows: Billable[] = [];
-      for (const reg of regs) {
-        const task = byId.get(reg.taskId);
-        if (!task) continue;
-        const items = buildInvoiceItems(
-          billableSlots(reg, task).map(({ lesson, position }) => ({
-            task,
-            lesson,
-            position,
-          })),
-        );
-        for (const item of items) {
-          const key =
-            item.rateUnit === "daily"
-              ? dailyBillingKey(item.taskId, item.startAt, item.position)
-              : itemKey(item.taskId, item.lessonId);
-          rows.push({
-            key,
-            item,
-            month: monthKey(item.startAt),
-            invoiced: isInvoiced(item, billed),
-            paid: isInvoiced(item, paidKeys),
-          });
-        }
-      }
-      rows.sort(
-        (a, b) =>
-          (toDate(a.item.startAt)?.getTime() ?? 0) -
-          (toDate(b.item.startAt)?.getTime() ?? 0),
-      );
-      setBillables(rows);
+      const work = await loadMyWork(user.uid);
+      setProfile(work.profile);
+      setInvoices(work.invoices);
+      setBillables(work.billables);
     } catch (err) {
       console.error(err);
       toast("error", t("load_failed_generic"));
@@ -167,10 +109,10 @@ export default function InvoicesPage() {
     [billables],
   );
 
-  // Default to the most recent month with completed work.
+  // Open on the month that still needs an invoice, else the most recent one.
   useEffect(() => {
-    if (!month && months.length > 0) setMonth(months[0]);
-  }, [months, month]);
+    if (!month && months.length > 0) setMonth(monthToInvoice(billables) ?? months[0]);
+  }, [billables, months, month]);
 
   const monthRows = useMemo(
     () => billables.filter((b) => b.month === month),
@@ -178,8 +120,8 @@ export default function InvoicesPage() {
   );
 
   useEffect(() => {
-    setSelected(monthRows.filter((b) => !b.invoiced).map((b) => b.key));
-  }, [monthRows]);
+    setSelected(lessonsToInvoice(billables, month).map((b) => b.key));
+  }, [billables, month]);
 
   const chosen = monthRows.filter((b) => !b.paid && selected.includes(b.key));
   const total =
@@ -284,12 +226,12 @@ export default function InvoicesPage() {
 
   if (!user) {
     return (
-      <div className="rounded-[20px] glass p-8 text-center">
+      <div className="rounded-2xl glass p-8 text-center">
         <Receipt className="h-12 w-12 text-muted-foreground/40 mx-auto mb-4" />
         <h2 className="text-xl font-semibold mb-2">{t("need_sign_in")}</h2>
         <p className="text-sm text-muted-foreground mb-4">{t("invoice_need_sign_in")}</p>
         <Button asChild>
-          <Link href="/">{t("browse_jobs")}</Link>
+          <Link href="/login">{t("google_login")}</Link>
         </Button>
       </div>
     );
@@ -312,7 +254,7 @@ export default function InvoicesPage() {
         className={`flex items-start gap-2 rounded-2xl border px-4 py-3 text-sm ${
           afterCutoff
             ? "border-[hsl(var(--warning))]/40 bg-[hsl(var(--warning))]/5"
-            : "border-border bg-white/50"
+            : "border-border bg-paper"
         }`}
       >
         <CalendarClock className="h-5 w-5 shrink-0 text-muted-foreground" />
@@ -363,7 +305,7 @@ export default function InvoicesPage() {
                     className={`press rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
                       month === m
                         ? "border-primary bg-primary/5 text-foreground"
-                        : "border-border bg-white/60 text-muted-foreground"
+                        : "border-border bg-paper text-muted-foreground"
                     }`}
                   >
                     {formatMonth(m, lang)}
@@ -392,7 +334,7 @@ export default function InvoicesPage() {
               <div className="overflow-x-auto rounded-2xl border border-border">
                 <table className="w-full min-w-[680px] text-sm">
                   <thead>
-                    <tr className="bg-white/60 text-xs text-muted-foreground">
+                    <tr className="bg-paper text-xs text-muted-foreground">
                       <th className="px-3 py-2 w-10" />
                       <th className="px-3 py-2 text-left font-medium">{t("th_date")}</th>
                       <th className="px-3 py-2 text-left font-medium">{t("th_school")}</th>
@@ -412,7 +354,7 @@ export default function InvoicesPage() {
                           onClick={b.paid ? undefined : () => toggleLesson(b.key)}
                           className={`border-t border-border/70 transition-colors ${
                             b.paid ? "text-muted-foreground" :
-                              isSel ? "cursor-pointer bg-primary/5" : "cursor-pointer hover:bg-white/40"
+                              isSel ? "cursor-pointer bg-primary/5" : "cursor-pointer hover:bg-brand-soft"
                           }`}
                         >
                           <td className="px-3 py-2.5">
@@ -516,7 +458,7 @@ export default function InvoicesPage() {
                 return (
                   <div
                     key={inv.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-white/50 p-3"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-paper p-3"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">

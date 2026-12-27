@@ -290,7 +290,7 @@ export function TaskForm({
         <div className="overflow-x-auto rounded-2xl border border-border">
           <table className="w-full min-w-[640px] text-sm">
             <thead>
-              <tr className="bg-white/60 text-xs text-muted-foreground">
+              <tr className="bg-paper text-xs text-muted-foreground">
                 <th className="px-3 py-2 text-left font-medium w-10">#</th>
                 <th className="px-3 py-2 text-left font-medium">{t("form_date")}</th>
                 <th className="px-3 py-2 text-left font-medium">{t("form_start_time")}</th>
@@ -420,7 +420,7 @@ export function TaskForm({
             className={`press flex-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
               values.rateUnit === "hourly"
                 ? "border-primary bg-primary/5 text-foreground"
-                : "border-border bg-white/50 text-muted-foreground"
+                : "border-border bg-paper text-muted-foreground"
             }`}
           >
             {t("form_rate_hourly")}
@@ -431,7 +431,7 @@ export function TaskForm({
             className={`press flex-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
               values.rateUnit === "daily"
                 ? "border-primary bg-primary/5 text-foreground"
-                : "border-border bg-white/50 text-muted-foreground"
+                : "border-border bg-paper text-muted-foreground"
             }`}
           >
             {t("form_rate_daily")}
@@ -524,7 +524,7 @@ export function TaskForm({
           value={values.notes}
           onChange={(e) => set("notes", e.target.value)}
           placeholder={t("form_notes_placeholder")}
-          className="flex w-full rounded-xl border border-input bg-white/70 backdrop-blur px-3.5 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex w-full rounded-xl border border-input bg-paper backdrop-blur px-3.5 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
       </div>
 

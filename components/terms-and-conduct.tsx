@@ -182,7 +182,7 @@ export function TermsAndConduct() {
   const [open, setOpen] = useState(false);
 
   return (
-    <section className="rounded-[20px] glass overflow-hidden">
+    <section className="rounded-2xl glass overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -207,7 +207,7 @@ export function TermsAndConduct() {
         />
       </button>
       {open && (
-        <div className="border-t border-white/60 px-5 py-5">
+        <div className="border-t border-border px-5 py-5">
           <TermsBody lang={lang} />
           {lang === "en" && (
             <p className="mt-5 text-xs text-muted-foreground">
@@ -284,7 +284,7 @@ export function ApplicationTermsDialog({
             <p className="font-semibold">
               {lang === "zh" ? "電子確認與條款簽署" : "Electronic Confirmation and Acceptance"}
             </p>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-white/50 p-3 text-sm leading-6">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-paper p-3 text-sm leading-6">
               <input
                 type="checkbox"
                 checked={accepted}

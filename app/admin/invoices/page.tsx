@@ -152,7 +152,7 @@ export default function AdminInvoicesPage() {
                 className={`press rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
                   filter === f
                     ? "border-primary bg-primary/5 text-foreground"
-                    : "border-border bg-white/60 text-muted-foreground"
+                    : "border-border bg-paper text-muted-foreground"
                 }`}
               >
                 {t(
@@ -179,7 +179,7 @@ export default function AdminInvoicesPage() {
                 className={`press rounded-full border px-3 py-1 text-sm transition-colors ${
                   month === "all"
                     ? "border-primary bg-primary/5"
-                    : "border-border bg-white/60 text-muted-foreground"
+                    : "border-border bg-paper text-muted-foreground"
                 }`}
               >
                 {t("filter_all")}
@@ -192,7 +192,7 @@ export default function AdminInvoicesPage() {
                   className={`press rounded-full border px-3 py-1 text-sm transition-colors ${
                     month === m
                       ? "border-primary bg-primary/5"
-                      : "border-border bg-white/60 text-muted-foreground"
+                      : "border-border bg-paper text-muted-foreground"
                   }`}
                 >
                   {formatMonth(m, lang)}
@@ -213,7 +213,7 @@ export default function AdminInvoicesPage() {
                 return (
                   <div
                     key={inv.id}
-                    className="rounded-2xl border border-border bg-white/50 p-3 space-y-2"
+                    className="rounded-2xl border border-border bg-paper p-3 space-y-2"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -316,7 +316,7 @@ export default function AdminInvoicesPage() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-white/50 px-4 py-3">
+    <div className="rounded-2xl border border-border bg-paper px-4 py-3">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="text-xl font-semibold mt-0.5">{value}</p>
     </div>

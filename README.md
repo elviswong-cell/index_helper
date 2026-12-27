@@ -83,6 +83,11 @@ Firestore 仍會擋掉它的讀取請求，直到該 UID 也有 `admin: true` �
 claim 為止。這正是「導師資料庫」頁面顯示 **Failed to load / 0 tutors** 最常見
 的原因 —— 見下面第 4 步。
 
+報名資料（姓名、電郵、電話）只有本人和管理員可以讀取。其他人看到的名額來自工作
+文件的 `confirmedCounts`，由管理員打開 `/admin` 或處理報名時自動更新。首次更新這組規則
+時，請先部署網站，由管理員打開一次 `/admin`，再部署規則，否則舊工作會暫時顯示為未有人
+確認。
+
 ### 4. 設定管理員 Set admin
 
 `NEXT_PUBLIC_ADMIN_UIDS` 只是讓對的人看到 `/admin` 選單；要讓 Firestore 規則真

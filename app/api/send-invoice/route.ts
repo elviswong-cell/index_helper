@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getCaller, hasConfirmedRegistration, isAdminCaller } from "@/lib/server-auth";
 
 export const runtime = "nodejs";
 
@@ -22,7 +23,6 @@ interface LineItem {
 
 interface Payload {
   userName?: string;
-  userEmail?: string;
   month?: string;
   total?: string;
   bankName?: string;
@@ -53,6 +53,24 @@ export async function POST(req: Request) {
   const RESEND_API_KEY = process.env.RESEND_API_KEY;
   const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
 
+  const caller = await getCaller(req);
+  if (!caller) {
+    return NextResponse.json({ ok: false, error: "Please sign in again" }, { status: 401 });
+  }
+  // Anyone with a Google account can sign in; only people an admin has
+  // confirmed for a job have anything to invoice.
+  try {
+    if (!isAdminCaller(caller) && !(await hasConfirmedRegistration(caller))) {
+      return NextResponse.json({ ok: false, error: "No confirmed lessons" }, { status: 403 });
+    }
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json(
+      { ok: false, error: "Could not check your lessons, please try again" },
+      { status: 503 },
+    );
+  }
+
   if (!RESEND_API_KEY) {
     console.error("RESEND_API_KEY not set");
     return NextResponse.json(
@@ -68,9 +86,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Invalid body" }, { status: 400 });
   }
 
+  // Accounts see the address that actually signed in, not one from the browser.
+  const userEmail = caller.claims.email ?? "";
   const {
     userName = "",
-    userEmail = "",
     month = "",
     total = "",
     items = [],

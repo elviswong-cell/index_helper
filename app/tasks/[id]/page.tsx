@@ -33,7 +33,8 @@ import { useToast } from "@/components/toaster-context";
 import {
   getTask,
   registerForTask,
-  listRegistrationsForTask,
+  confirmedCountsFor,
+  listRegistrationsForUser,
   cancelRegistration,
   getUserProfile,
   toDate,
@@ -53,7 +54,6 @@ import {
   appliedSlots,
   capacityLabel,
   capacityOf,
-  countsByLesson,
   lessonsOf,
   isProfileComplete,
   missingProfileFields,
@@ -63,6 +63,7 @@ import {
   slotStatusFor,
   slotsLeft,
   taskSlots,
+  type LessonCounts,
   type Position,
   type RegistrationStatus,
   type Slot,
@@ -71,8 +72,6 @@ import {
   type UserProfile,
 } from "@/lib/types";
 import { useLang } from "@/lib/i18n";
-
-type LessonCounts = Record<string, Record<Position, number>>;
 
 /** Every slot still taking applications, in lesson order. */
 function openSlots(task: Task, counts: LessonCounts): Slot[] {
@@ -117,8 +116,7 @@ export default function TaskDetailPage() {
       const fetched = await getTask(id);
       setTask(fetched);
       if (fetched) {
-        const regs = await listRegistrationsForTask(fetched.id);
-        const nextCounts = countsByLesson(fetched, regs);
+        const nextCounts = await confirmedCountsFor(fetched);
         setCounts(nextCounts);
 
         // Default to every slot that still has room — the applicant unticks
@@ -130,7 +128,8 @@ export default function TaskDetailPage() {
           ),
         );
         if (user) {
-          setMyReg(regs.find((r) => r.userId === user.uid) ?? null);
+          const mine = await listRegistrationsForUser(user.uid);
+          setMyReg(mine.find((r) => r.taskId === fetched.id) ?? null);
           setProfile(await getUserProfile(user.uid));
         } else {
           setMyReg(null);

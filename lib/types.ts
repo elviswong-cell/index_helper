@@ -38,6 +38,9 @@ export interface Lesson {
   };
 }
 
+/** Confirmed head count per lesson per position. */
+export type LessonCounts = Record<string, Record<Position, number>>;
+
 /** One hire: a position on a particular lesson. The unit applicants apply for. */
 export interface Slot {
   lessonId: string;
@@ -76,6 +79,12 @@ export interface Task {
   meetUrl?: string;
   meetAt?: Timestamp | Date;
   notes?: string;
+  /**
+   * Confirmed head count per lesson per position. Written by the admin pages
+   * so applicants can see how full a job is without reading other people's
+   * applications. Missing until an admin has opened the job since this existed.
+   */
+  confirmedCounts?: LessonCounts;
   status: TaskStatus;
   createdBy: string;
   createdAt: Timestamp | Date;
@@ -490,11 +499,8 @@ export function countSlotStatus(
 }
 
 /** Confirmed head count per lesson per position. */
-export function countsByLesson(
-  task: Task,
-  regs: Registration[],
-): Record<string, Record<Position, number>> {
-  const out: Record<string, Record<Position, number>> = {};
+export function countsByLesson(task: Task, regs: Registration[]): LessonCounts {
+  const out: LessonCounts = {};
   for (const lesson of lessonsOf(task)) out[lesson.id] = { mt: 0, ta: 0 };
   for (const reg of regs) {
     for (const slot of appliedSlots(reg, task)) {
@@ -520,8 +526,7 @@ export interface TaskFill {
   full: boolean;
 }
 
-export function taskFill(task: Task, regs: Registration[]): TaskFill {
-  const counts = countsByLesson(task, regs);
+export function taskFill(task: Task, counts: LessonCounts): TaskFill {
   const byPosition: TaskFill["byPosition"] = {
     mt: { total: 0, filled: 0, left: 0 },
     ta: { total: 0, filled: 0, left: 0 },

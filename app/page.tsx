@@ -13,7 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { listOpenTasks, listRegistrationsByTask, toDate } from "@/lib/db";
+import { confirmedCountsFor, listOpenTasks, toDate } from "@/lib/db";
 import {
   formatDayList,
   formatTimeRange,
@@ -28,7 +28,7 @@ import {
   rateUnitFor,
   taskFill,
   RATE_UNIT_LABEL,
-  type Registration,
+  type LessonCounts,
   type Task,
 } from "@/lib/types";
 import { LessonCalendarHover } from "@/components/lesson-calendar";
@@ -37,7 +37,7 @@ import { useLang } from "@/lib/i18n";
 export default function HomePage() {
   const { t } = useLang();
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [regsByTask, setRegsByTask] = useState<Record<string, Registration[]>>({});
+  const [countsByTask, setCountsByTask] = useState<Record<string, LessonCounts>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -49,8 +49,10 @@ export default function HomePage() {
         setTasks(data);
         // Fetched separately so a card can show how full a job is without
         // the visitor having to open it.
-        const regs = await listRegistrationsByTask(data.map((task) => task.id));
-        if (!cancelled) setRegsByTask(regs);
+        const counts = await Promise.all(
+          data.map(async (task) => [task.id, await confirmedCountsFor(task)] as const),
+        );
+        if (!cancelled) setCountsByTask(Object.fromEntries(counts));
       } catch (err) {
         console.error("Failed to load tasks:", err);
       } finally {
@@ -94,7 +96,7 @@ export default function HomePage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {tasks.map((task) => (
-              <TaskCard key={task.id} task={task} regs={regsByTask[task.id] ?? []} />
+              <TaskCard key={task.id} task={task} counts={countsByTask[task.id] ?? {}} />
             ))}
           </div>
         </>
@@ -103,9 +105,9 @@ export default function HomePage() {
   );
 }
 
-function TaskCard({ task, regs }: { task: Task; regs: Registration[] }) {
+function TaskCard({ task, counts }: { task: Task; counts: LessonCounts }) {
   const { t } = useLang();
-  const fill = taskFill(task, regs);
+  const fill = taskFill(task, counts);
   const lessons = lessonsOf(task);
   const multi = lessons.length > 1;
   const days = lessonDays(task);

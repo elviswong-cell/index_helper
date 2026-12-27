@@ -43,7 +43,7 @@ function loadEnvLocal() {
 }
 
 /**
- * firebase-admin is a devDependency of the root package, so a fresh clone (or
+ * firebase-admin is a dependency of the root package, so a fresh clone (or
  * a pull that added it) needs `npm install` before this script can run. Node's
  * own MODULE_NOT_FOUND text doesn't say that, so translate it.
  */

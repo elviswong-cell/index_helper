@@ -61,6 +61,7 @@ import {
   slotStatusFor,
   slotsLeft,
   taskSlots,
+  type Lesson,
   type LessonCounts,
   type Position,
   type RegistrationStatus,
@@ -70,10 +71,14 @@ import {
 } from "@/lib/types";
 import { useLang } from "@/lib/i18n";
 
-/** Lessons that still have room for this role. */
+function hasStarted(lesson: Lesson): boolean {
+  return (toDate(lesson.startAt)?.getTime() ?? 0) <= Date.now();
+}
+
+/** Lessons still to come that have room for this role. */
 function openLessonIds(task: Task, counts: LessonCounts, role: Position): string[] {
   return lessonsOf(task)
-    .filter((l) => slotsLeft(task, counts, l.id, role) > 0)
+    .filter((l) => !hasStarted(l) && slotsLeft(task, counts, l.id, role) > 0)
     .map((l) => l.id);
 }
 
@@ -563,7 +568,9 @@ function LessonPicker({
   onToggle: (lessonId: string) => void;
 }) {
   const { t } = useLang();
-  const lessons = lessonsOf(task).filter((l) => capacityOf(task, l)[role] > 0);
+  const lessons = lessonsOf(task).filter(
+    (l) => !hasStarted(l) && capacityOf(task, l)[role] > 0,
+  );
 
   return (
     <fieldset className="space-y-2">

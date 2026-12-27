@@ -57,6 +57,7 @@ import {
 } from "@/lib/types";
 import type { Registration, Task } from "@/lib/types";
 import { LessonCalendarHover } from "@/components/lesson-calendar";
+import { InviteButton } from "@/components/invite-button";
 import { useLang } from "@/lib/i18n";
 
 export default function AdminPage() {
@@ -290,6 +291,12 @@ function AdminTaskCard({
       </CardHeader>
       <CardContent className="pt-0" />
       <CardFooter className="mt-auto pt-4 flex flex-col gap-2">
+        <InviteButton
+          task={task}
+          counts={countsByLesson(task, regs)}
+          position="ta"
+          className="w-full"
+        />
         <Button asChild variant="outline" className="w-full gap-2">
           <Link href={`/admin/tasks/${task.id}`}>
             <Edit className="h-4 w-4" />

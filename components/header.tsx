@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Briefcase,
   CalendarCheck,
+  ListChecks,
   LogIn,
   LogOut,
   Receipt,
@@ -91,7 +91,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const pending = usePendingApplications(!!user?.isAdmin);
 
   const NAV = [
-    { href: "/", label: t("nav_jobs"), icon: Briefcase },
+    { href: "/", label: t("nav_home"), icon: ListChecks, auth: true },
     { href: "/my-registrations", label: t("nav_my_registrations"), icon: CalendarCheck, auth: true },
     { href: "/invoices", label: t("nav_invoices"), icon: Receipt, auth: true },
     { href: "/settings", label: t("nav_settings"), icon: Settings, auth: true },

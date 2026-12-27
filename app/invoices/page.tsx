@@ -24,16 +24,16 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/components/auth-provider";
 import { useToast } from "@/components/toaster-context";
 import {
-  getTask,
-  getUserProfile,
-  invoicedKeys,
-  isInvoiced,
-  listInvoicesForUser,
-  listRegistrationsForUser,
   prepareInvoiceSubmission,
   submitInvoice,
   toDate,
 } from "@/lib/db";
+import {
+  lessonsToInvoice,
+  loadMyWork,
+  monthToInvoice,
+  type Billable,
+} from "@/lib/my-work";
 import { sendInvoiceEmail } from "@/lib/mail";
 import {
   buildInvoicePdfBase64,
@@ -51,26 +51,12 @@ import {
 import { InvoiceStatusBadge } from "@/components/invoice-status-badge";
 import {
   INVOICE_CUTOFF_DAY,
-  billableSlots,
-  buildInvoiceItems,
-  dailyBillingKey,
-  itemKey,
   missingProfileFields,
-  monthKey,
   type Invoice,
-  type InvoiceItem,
   type InvoiceStatus,
   type UserProfile,
 } from "@/lib/types";
 import { useLang } from "@/lib/i18n";
-
-interface Billable {
-  key: string;
-  item: InvoiceItem;
-  month: string;
-  invoiced: boolean;
-  paid: boolean;
-}
 
 interface EmailedInvoice {
   submission: NonNullable<Awaited<ReturnType<typeof prepareInvoiceSubmission>>>;
@@ -101,54 +87,10 @@ export default function InvoicesPage() {
     }
     setFetching(true);
     try {
-      const [regs, invs, prof] = await Promise.all([
-        listRegistrationsForUser(user.uid),
-        listInvoicesForUser(user.uid),
-        getUserProfile(user.uid),
-      ]);
-      setProfile(prof);
-      setInvoices(invs);
-
-      const billed = invoicedKeys(invs);
-      const paidKeys = invoicedKeys(invs.filter((inv) => inv.status === "paid"));
-      const tasks = await Promise.all(
-        Array.from(new Set(regs.map((r) => r.taskId))).map((id) =>
-          getTask(id).catch(() => null),
-        ),
-      );
-      const byId = new Map(tasks.filter(Boolean).map((task) => [task!.id, task!]));
-
-      const rows: Billable[] = [];
-      for (const reg of regs) {
-        const task = byId.get(reg.taskId);
-        if (!task) continue;
-        const items = buildInvoiceItems(
-          billableSlots(reg, task).map(({ lesson, position }) => ({
-            task,
-            lesson,
-            position,
-          })),
-        );
-        for (const item of items) {
-          const key =
-            item.rateUnit === "daily"
-              ? dailyBillingKey(item.taskId, item.startAt, item.position)
-              : itemKey(item.taskId, item.lessonId);
-          rows.push({
-            key,
-            item,
-            month: monthKey(item.startAt),
-            invoiced: isInvoiced(item, billed),
-            paid: isInvoiced(item, paidKeys),
-          });
-        }
-      }
-      rows.sort(
-        (a, b) =>
-          (toDate(a.item.startAt)?.getTime() ?? 0) -
-          (toDate(b.item.startAt)?.getTime() ?? 0),
-      );
-      setBillables(rows);
+      const work = await loadMyWork(user.uid);
+      setProfile(work.profile);
+      setInvoices(work.invoices);
+      setBillables(work.billables);
     } catch (err) {
       console.error(err);
       toast("error", t("load_failed_generic"));
@@ -167,10 +109,10 @@ export default function InvoicesPage() {
     [billables],
   );
 
-  // Default to the most recent month with completed work.
+  // Open on the month that still needs an invoice, else the most recent one.
   useEffect(() => {
-    if (!month && months.length > 0) setMonth(months[0]);
-  }, [months, month]);
+    if (!month && months.length > 0) setMonth(monthToInvoice(billables) ?? months[0]);
+  }, [billables, months, month]);
 
   const monthRows = useMemo(
     () => billables.filter((b) => b.month === month),
@@ -178,8 +120,8 @@ export default function InvoicesPage() {
   );
 
   useEffect(() => {
-    setSelected(monthRows.filter((b) => !b.invoiced).map((b) => b.key));
-  }, [monthRows]);
+    setSelected(lessonsToInvoice(billables, month).map((b) => b.key));
+  }, [billables, month]);
 
   const chosen = monthRows.filter((b) => !b.paid && selected.includes(b.key));
   const total =
@@ -289,7 +231,7 @@ export default function InvoicesPage() {
         <h2 className="text-xl font-semibold mb-2">{t("need_sign_in")}</h2>
         <p className="text-sm text-muted-foreground mb-4">{t("invoice_need_sign_in")}</p>
         <Button asChild>
-          <Link href="/">{t("browse_jobs")}</Link>
+          <Link href="/login">{t("google_login")}</Link>
         </Button>
       </div>
     );

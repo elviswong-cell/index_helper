@@ -101,7 +101,7 @@ export default function MyRegistrationsPage() {
           {t("view_reg_need_sign_in")}
         </p>
         <Button asChild>
-          <Link href="/">{t("browse_jobs")}</Link>
+          <Link href="/login">{t("google_login")}</Link>
         </Button>
       </div>
     );
@@ -140,9 +140,6 @@ export default function MyRegistrationsPage() {
           <p className="text-sm text-muted-foreground mb-4">
             {t("no_applications_desc")}
           </p>
-          <Button asChild>
-            <Link href="/">{t("browse_jobs")}</Link>
-          </Button>
         </div>
       ) : (
         <div className="space-y-3">
@@ -151,6 +148,7 @@ export default function MyRegistrationsPage() {
               key={r.id}
               reg={r}
               onCancel={async () => {
+                if (!confirm(t("cancel_application_confirm"))) return;
                 try {
                   await cancelRegistration(r.id);
                   toast("success", t("app_cancelled"));

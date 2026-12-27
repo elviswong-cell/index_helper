@@ -73,6 +73,7 @@ import {
   type Slot,
   type RegistrationStatus,
 } from "@/lib/types";
+import { InviteButton } from "@/components/invite-button";
 import { useLang } from "@/lib/i18n";
 
 /** "MT 主導師" or "MT 主導師 / TA 助教" when the application mixes roles. */
@@ -284,8 +285,10 @@ export default function AdminTaskDetailPage() {
                 )}
               </div>
             </div>
-            <div className="flex gap-2">
-              <Button asChild variant="outline" size="sm" className="gap-2">
+            <div className="flex flex-wrap gap-2">
+              <InviteButton task={task} counts={counts} position="ta" />
+              <InviteButton task={task} counts={counts} position="mt" />
+              <Button asChild variant="outline" className="gap-2">
                 <Link href={`/admin/tasks/${task.id}/edit`}>
                   <Pencil className="h-4 w-4" />
                   {t("edit_job_btn")}

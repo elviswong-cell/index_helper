@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
@@ -33,6 +34,7 @@ export default function SettingsPage() {
   const { user, loading } = useAuth();
   const { toast } = useToast();
   const { t } = useLang();
+  const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [phone, setPhone] = useState("");
@@ -73,6 +75,13 @@ export default function SettingsPage() {
     };
   }, [user]);
 
+  /** Once everything is on file, go back to the invitation, or home for the next step. */
+  function continueIfComplete(saved: UserProfile) {
+    if (missingProfileFields(saved).length > 0) return;
+    const next = new URLSearchParams(window.location.search).get("next") ?? "";
+    router.push(next.startsWith("/tasks/") ? next : "/");
+  }
+
   async function handleUpload(file: File) {
     if (!user) return;
     setUploading(true);
@@ -88,6 +97,9 @@ export default function SettingsPage() {
       setScrcUrl(url);
       setProfile((p) => ({ ...(p ?? { uid: user.uid, phone }), scrcUrl: url }));
       toast("success", t("scrc_uploaded"));
+      if (missingProfileFields(profile).join() === "scrcUrl") {
+        continueIfComplete({ ...profile!, scrcUrl: url });
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : t("upload_failed");
       toast("error", msg);
@@ -118,6 +130,7 @@ export default function SettingsPage() {
       await saveUserProfile(user.uid, next);
       setProfile((p) => ({ ...(p ?? { uid: user.uid }), ...next, scrcUrl }));
       toast("success", t("profile_saved"));
+      if (missingProfileFields(profile).length > 0) continueIfComplete({ uid: user.uid, ...next, scrcUrl });
     } catch (err) {
       console.error(err);
       toast("error", t("save_failed"));
@@ -136,7 +149,7 @@ export default function SettingsPage() {
         <h2 className="text-lg font-medium mb-2">{t("need_sign_in")}</h2>
         <p className="text-sm text-muted-foreground mb-4">{t("need_sign_in_desc")}</p>
         <Button asChild>
-          <Link href="/">{t("browse_jobs")}</Link>
+          <Link href="/login">{t("google_login")}</Link>
         </Button>
       </div>
     );
@@ -327,9 +340,6 @@ export default function SettingsPage() {
             ) : (
               t("save")
             )}
-          </Button>
-          <Button asChild type="button" variant="outline">
-            <Link href="/">{t("browse_jobs")}</Link>
           </Button>
         </div>
       </form>

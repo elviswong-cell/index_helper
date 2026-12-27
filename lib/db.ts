@@ -111,17 +111,6 @@ export async function getTask(taskId: string): Promise<Task | null> {
   return { id: snap.id, ...(snap.data() as Omit<Task, "id">) };
 }
 
-export async function listOpenTasks(): Promise<Task[]> {
-  if (!db) throw new Error("Firestore not initialized");
-  const constraints: QueryConstraint[] = [
-    where("status", "==", "open"),
-    orderBy("startAt", "asc"),
-  ];
-  const q = query(collection(db, "tasks"), ...constraints);
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Task, "id">) }));
-}
-
 export async function listAllTasks(): Promise<Task[]> {
   if (!db) throw new Error("Firestore not initialized");
   const q = query(collection(db, "tasks"), orderBy("startAt", "desc"));

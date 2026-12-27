@@ -1,174 +1,176 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Briefcase, Calendar, Clock, DollarSign, MapPin, Users } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  CalendarCheck,
+  CheckCircle2,
+  Hourglass,
+  LogIn,
+  MapPin,
+  Receipt,
+  UserPen,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { useAuth } from "@/components/auth-provider";
+import { loadMyWork, nextStep, type MyWork } from "@/lib/my-work";
+import { INVOICE_CUTOFF_DAY } from "@/lib/types";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { confirmedCountsFor, listOpenTasks, toDate } from "@/lib/db";
-import {
-  formatDayList,
-  formatTimeRange,
   formatCurrency,
-  durationHours,
-  roundHours,
+  formatDateShort,
+  formatMonth,
+  formatTimeRange,
 } from "@/lib/utils";
-import {
-  lessonDays,
-  lessonsOf,
-  rateFor,
-  rateUnitFor,
-  taskFill,
-  RATE_UNIT_LABEL,
-  type LessonCounts,
-  type Task,
-} from "@/lib/types";
-import { LessonCalendarHover } from "@/components/lesson-calendar";
 import { useLang } from "@/lib/i18n";
 
+/** Shows a helper the one thing to do now, and nothing else. */
 export default function HomePage() {
-  const { t } = useLang();
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [countsByTask, setCountsByTask] = useState<Record<string, LessonCounts>>({});
-  const [loading, setLoading] = useState(true);
+  const { user, loading, signInWithGoogle } = useAuth();
+  const { t, lang } = useLang();
+  const router = useRouter();
+  const [work, setWork] = useState<MyWork | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    if (!user) return;
+    if (user.isAdmin) {
+      router.replace("/admin");
+      return;
+    }
     let cancelled = false;
-    (async () => {
-      try {
-        const data = await listOpenTasks();
-        if (cancelled) return;
-        setTasks(data);
-        // Fetched separately so a card can show how full a job is without
-        // the visitor having to open it.
-        const counts = await Promise.all(
-          data.map(async (task) => [task.id, await confirmedCountsFor(task)] as const),
-        );
-        if (!cancelled) setCountsByTask(Object.fromEntries(counts));
-      } catch (err) {
-        console.error("Failed to load tasks:", err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
+    setFailed(false);
+    loadMyWork(user.uid)
+      .then((w) => !cancelled && setWork(w))
+      .catch((err) => {
+        console.error(err);
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user, router]);
 
+  if (!loading && !user) {
+    return (
+      <Step icon={LogIn} title={t("step_signin")} text={t("step_signin_desc")}>
+        <Button size="lg" className="w-full" onClick={() => signInWithGoogle()}>
+          {t("google_login")}
+        </Button>
+      </Step>
+    );
+  }
+  if (failed) {
+    return (
+      <Step icon={Hourglass} title={t("load_failed_generic")}>
+        <Button size="lg" className="w-full" onClick={() => window.location.reload()}>
+          {t("refresh")}
+        </Button>
+      </Step>
+    );
+  }
+  if (!work) return <div className="text-muted-foreground">{t("loading")}</div>;
+
+  const step = nextStep(work);
+  switch (step.kind) {
+    case "profile":
+      return (
+        <Step
+          icon={UserPen}
+          title={t("step_profile")}
+          text={`${t("profile_incomplete_desc")} ${step.missing
+            .map((f) => t(`field_${f}` as never))
+            .join("、")}`}
+        >
+          <Go href="/settings">{t("step_profile_go")}</Go>
+        </Step>
+      );
+    case "invoice":
+      return (
+        <Step
+          icon={Receipt}
+          title={`${t("step_invoice")} ${formatCurrency(step.total)}`}
+          text={`${formatMonth(step.month, lang)} · ${step.count} ${t("lessons_count_suffix")}`}
+          note={t(new Date().getDate() > INVOICE_CUTOFF_DAY ? "cutoff_after" : "cutoff_before")}
+        >
+          <Go href="/invoices">{t("step_invoice_go")}</Go>
+        </Step>
+      );
+    case "lesson": {
+      const { task, start, end, position } = step.lesson;
+      return (
+        <Step
+          icon={CalendarCheck}
+          title={t(step.today ? "step_today" : "step_next_lesson")}
+          text={`${formatDateShort(start)} ${formatTimeRange(start, end)}`}
+          note={t("step_arrive_early")}
+        >
+          <div className="space-y-1 text-base">
+            <p className="font-bold">
+              {task.schoolName} · {t(position === "mt" ? "pos_mt" : "pos_ta")}
+            </p>
+            {task.address && <p>{task.address}</p>}
+            {task.notes && <p className="whitespace-pre-wrap text-sm">{task.notes}</p>}
+          </div>
+          {(task.mapUrl || task.address) && (
+            <Button asChild size="lg" className="w-full gap-2">
+              <a
+                href={
+                  task.mapUrl ||
+                  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(task.address ?? "")}`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MapPin className="h-5 w-5" />
+                {t("open_in_maps")}
+              </a>
+            </Button>
+          )}
+        </Step>
+      );
+    }
+    case "waiting":
+      return <Step icon={Hourglass} title={t("step_waiting")} text={t("step_waiting_desc")} />;
+    default:
+      return <Step icon={CheckCircle2} title={t("step_none")} text={t("step_none_desc")} />;
+  }
+}
+
+function Go({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <div className="space-y-8">
-      <section className="space-y-2">
-        <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
-          {t("home_title")}
-        </h1>
-        <p className="text-muted-foreground text-sm md:text-base">
-          {t("home_subtitle")}
-        </p>
-      </section>
-
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-56 rounded-xl bg-muted animate-pulse" />
-          ))}
-        </div>
-      ) : tasks.length === 0 ? (
-        <div className="flex flex-col items-center justify-center text-center py-16 px-4 rounded-xl border border-dashed border-border">
-          <Briefcase className="h-10 w-10 text-muted-foreground/50 mb-3" />
-          <h2 className="text-lg font-medium mb-1">{t("no_open_jobs_title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("no_open_jobs_desc")}</p>
-        </div>
-      ) : (
-        <>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">
-              {tasks.length} {t("jobs_count")}
-            </span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {tasks.map((task) => (
-              <TaskCard key={task.id} task={task} counts={countsByTask[task.id] ?? {}} />
-            ))}
-          </div>
-        </>
-      )}
-    </div>
+    <Button asChild size="lg" className="w-full">
+      <Link href={href}>{children}</Link>
+    </Button>
   );
 }
 
-function TaskCard({ task, counts }: { task: Task; counts: LessonCounts }) {
-  const { t } = useLang();
-  const fill = taskFill(task, counts);
-  const lessons = lessonsOf(task);
-  const multi = lessons.length > 1;
-  const days = lessonDays(task);
-  const start = toDate(lessons[0].startAt);
-  const end = toDate(lessons[lessons.length - 1].endAt);
-  const hours = roundHours(
-    lessons.reduce(
-      (sum, l) => sum + durationHours(toDate(l.startAt), toDate(l.endAt)),
-      0,
-    ),
-  );
-
+function Step({
+  icon: Icon,
+  title,
+  text,
+  note,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  text?: string;
+  note?: string;
+  children?: ReactNode;
+}) {
   return (
-    <Card className="flex flex-col">
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-base leading-snug line-clamp-2">
-            {task.schoolName}
-          </CardTitle>
-          <Badge variant={fill.full ? "muted" : "success"} className="shrink-0">
-            {fill.full ? t("status_full") : t("open")}
-          </Badge>
-        </div>
-        <CardDescription className="space-y-1.5 pt-2">
-          <span className="flex items-center gap-2 text-xs">
-            <Calendar className="h-3.5 w-3.5 shrink-0" />
-            <LessonCalendarHover days={days}>{formatDayList(days)}</LessonCalendarHover>
-          </span>
-          <span className="flex items-center gap-2 text-xs">
-            <Clock className="h-3.5 w-3.5 shrink-0" />
-            {multi
-              ? `${lessons.length} ${t("lessons_count_suffix")} · ${hours} ${t("hours_suffix")} ${t("total_suffix")}`
-              : `${formatTimeRange(start, end)} (${hours} ${t("hours_suffix")})`}
-          </span>
-          {task.address && (
-            <span className="flex items-start gap-2 text-xs">
-              <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-              <span className="line-clamp-2">{task.address}</span>
-            </span>
-          )}
-          <span className="flex items-center gap-2 text-xs">
-            <DollarSign className="h-3.5 w-3.5 shrink-0" />
-            MT {formatCurrency(rateFor(task, "mt"))} · TA{" "}
-            {formatCurrency(rateFor(task, "ta"))}
-            {RATE_UNIT_LABEL[rateUnitFor(task)]}
-          </span>
-          <span className="flex items-center gap-2 text-xs">
-            <Users className="h-3.5 w-3.5 shrink-0" />
-            MT {fill.byPosition.mt.filled}/{fill.byPosition.mt.total} · TA{" "}
-            {fill.byPosition.ta.filled}/{fill.byPosition.ta.total}
-            <span className={fill.full ? "text-muted-foreground" : "text-primary"}>
-              ({fill.full ? t("status_full") : `${fill.left} ${t("slots_left_suffix")}`})
-            </span>
-          </span>
-        </CardDescription>
-      </CardHeader>
-      <CardFooter className="mt-auto pt-2">
-        <Button asChild className="w-full">
-          <Link href={`/tasks/${task.id}`}>{t("view_and_apply")}</Link>
-        </Button>
-      </CardFooter>
+    <Card className="mx-auto mt-4 max-w-md space-y-5 p-6 text-center md:mt-12">
+      <div className="block-btn mx-auto grid h-16 w-16 -rotate-6 place-items-center rounded-lg bg-brand text-ink">
+        <Icon className="h-9 w-9" aria-hidden />
+      </div>
+      <div className="space-y-2">
+        <h1>{title}</h1>
+        {text && <p className="text-base">{text}</p>}
+      </div>
+      {children}
+      {note && <p className="text-sm text-muted-foreground">{note}</p>}
     </Card>
   );
 }
